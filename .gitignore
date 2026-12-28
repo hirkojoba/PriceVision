@@ -20,54 +20,52 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual Environment
+# Virtual Environments
 venv/
 env/
 ENV/
-.venv
+.venv/
 
-# IDEs
+# IDEs & OS Metadata
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 .DS_Store
+Thumbs.db
+*:Zone.Identifier
 
 # Jupyter Notebook
-.ipynb_checkpoints
+.ipynb_checkpoints/
 *.ipynb
 
-# Model files (large binary files)
+# Trained Model Artifacts
 models/*.pkl
 *.joblib
 
-# Data files
+# Local Data & Generated Reports
 data/
 *.csv
 *.xlsx
-
-# Reports
 reports/
 *.pdf
 
-# Testing
+# Testing & Linters
 .coverage
 htmlcov/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .tox/
 
-# Logs
+# Logs & Temporary Files
 *.log
-
-# Environment variables
-.env
-.env.local
-
-# Streamlit
-.streamlit/
-
-# Temporary files
 *.tmp
 temp/
 tmp/
+
+# Environment & Secrets
+.env
+.env.local
+.streamlit/secrets.toml
