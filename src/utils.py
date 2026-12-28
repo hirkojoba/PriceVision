@@ -1,217 +1,155 @@
 """
-Utility Functions
-Helper functions for the stock trend predictor.
+Utility functions for formatting, ticker validation, date math, and semantic colors.
 """
 
 import os
-import pandas as pd
+import re
 from datetime import datetime, timedelta
-from typing import Optional, Tuple
+from typing import Tuple
+
+import pandas as pd
+
+# Valid ticker pattern: letters, digits, and Yahoo Finance symbols (., -, ^)
+_TICKER_PATTERN = re.compile(r"^[A-Z0-9\.\-\^]{1,12}$")
+
+# Veyra-inspired semantic trend palette
+TREND_COLORS = {
+    "UP": "#788C5D",      # Muted sage green
+    "DOWN": "#B4553A",    # Deep terracotta / rust
+    "FLAT": "#73726C",    # Warm muted ink
+}
+
+FEATURE_LABELS = {
+    "daily_return": "Daily Return",
+    "ma_5": "5-Day Moving Avg",
+    "ma_10": "10-Day Moving Avg",
+    "ma_20": "20-Day Moving Avg",
+    "volatility_5": "5-Day Volatility",
+    "volatility_10": "10-Day Volatility",
+    "volume_change": "Volume % Change",
+    "volume_ma_5": "5-Day Avg Volume",
+    "volume_ratio": "Volume Ratio (vs 5d)",
+    "close_to_ma5": "Close vs 5d MA",
+    "close_to_ma10": "Close vs 10d MA",
+    "close_to_ma20": "Close vs 20d MA",
+    "high_low_range": "Intraday High-Low Range",
+    "prev_close": "Previous Close",
+    "prev_return": "Previous Day Return",
+    "prev_volume": "Previous Volume",
+    "return_5d": "5-Day Cumulative Return",
+    "return_10d": "10-Day Cumulative Return",
+    "rsi_14": "RSI (14-Day)",
+}
 
 
 def get_default_date_range(years: int = 5) -> Tuple[str, str]:
-    """
-    Get default date range for stock data.
-
-    Args:
-        years: Number of years of historical data
-
-    Returns:
-        Tuple of (start_date, end_date) as strings
-    """
+    """Return default (start_date, end_date) strings in YYYY-MM-DD format."""
     end_date = datetime.now()
     start_date = end_date - timedelta(days=years * 365)
-
-    return start_date.strftime('%Y-%m-%d'), end_date.strftime('%Y-%m-%d')
+    return start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d")
 
 
 def validate_ticker(ticker: str) -> str:
     """
-    Validate and normalize ticker symbol.
+    Validate and normalize a stock ticker symbol.
 
-    Args:
-        ticker: Stock ticker symbol
-
-    Returns:
-        Normalized ticker (uppercase)
-
-    Raises:
-        ValueError: If ticker is invalid
+    Supports standard equity tickers (AAPL, MSFT), share classes (BRK-B),
+    international exchange suffixes (SHOP.TO), and index symbols (^GSPC).
     """
     if not ticker or not ticker.strip():
-        raise ValueError("Ticker cannot be empty")
+        raise ValueError("Ticker cannot be empty.")
 
-    ticker = ticker.strip().upper()
+    normalized = ticker.strip().upper()
 
-    # Basic validation (alphanumeric only)
-    if not ticker.isalnum():
-        raise ValueError("Ticker must contain only letters and numbers")
+    if len(normalized) > 12:
+        raise ValueError("Ticker is too long (maximum 12 characters).")
 
-    if len(ticker) > 10:
-        raise ValueError("Ticker is too long (max 10 characters)")
+    if not _TICKER_PATTERN.match(normalized):
+        raise ValueError(
+            "Ticker may only contain letters, numbers, dots (.), hyphens (-), or caret (^)."
+        )
 
-    return ticker
+    return normalized
 
 
 def ensure_directory(path: str) -> None:
-    """
-    Ensure a directory exists, create if it doesn't.
-
-    Args:
-        path: Directory path
-    """
-    os.makedirs(path, exist_ok=True)
+    """Ensure a directory exists, creating it if needed."""
+    if path:
+        os.makedirs(path, exist_ok=True)
 
 
 def get_model_path(ticker: str, models_dir: str = "models") -> str:
-    """
-    Get the model file path for a given ticker.
-
-    Args:
-        ticker: Stock ticker
-        models_dir: Directory where models are stored
-
-    Returns:
-        Full path to model file
-    """
+    """Return the persisted model file path for a given ticker."""
     ensure_directory(models_dir)
-    return os.path.join(models_dir, f"{ticker}_model.pkl")
+    safe_ticker = re.sub(r"[^A-Za-z0-9_\-]", "_", ticker.upper())
+    return os.path.join(models_dir, f"{safe_ticker}_model.pkl")
 
 
 def format_currency(value: float) -> str:
-    """
-    Format a number as currency.
-
-    Args:
-        value: Numeric value
-
-    Returns:
-        Formatted currency string
-    """
+    """Format a numeric value as USD currency."""
     return f"${value:,.2f}"
 
 
-def format_percentage(value: float) -> str:
-    """
-    Format a decimal as percentage.
-
-    Args:
-        value: Decimal value (e.g., 0.65 for 65%)
-
-    Returns:
-        Formatted percentage string
-    """
+def format_percentage(value: float, signed: bool = False) -> str:
+    """Format a decimal ratio as a percentage string."""
+    if signed:
+        return f"{value:+.2%}"
     return f"{value:.2%}"
 
 
+def format_compact_number(value: float) -> str:
+    """Format large counts (e.g. trading volume) compactly (54.2M, 1.3B)."""
+    abs_val = abs(value)
+    if abs_val >= 1_000_000_000:
+        return f"{value / 1_000_000_000:.2f}B"
+    if abs_val >= 1_000_000:
+        return f"{value / 1_000_000:.2f}M"
+    if abs_val >= 1_000:
+        return f"{value / 1_000:.1f}K"
+    return f"{value:,.0f}"
+
+
+def format_feature_name(feature: str) -> str:
+    """Convert an internal feature column name into a clean display label."""
+    return FEATURE_LABELS.get(feature, feature.replace("_", " ").title())
+
+
 def get_trend_emoji(trend: str) -> str:
-    """
-    Get emoji representation of trend.
-
-    Args:
-        trend: Trend string ('UP', 'DOWN', 'FLAT')
-
-    Returns:
-        Emoji string
-    """
-    emoji_map = {
-        'UP': '📈',
-        'DOWN': '📉',
-        'FLAT': '➡️'
+    """Return a directional glyph for a trend label."""
+    glyph_map = {
+        "UP": "↗",
+        "DOWN": "↘",
+        "FLAT": "→",
     }
-    return emoji_map.get(trend, '❓')
+    return glyph_map.get(trend, "·")
 
 
 def get_trend_color(trend: str) -> str:
-    """
-    Get color code for trend.
-
-    Args:
-        trend: Trend string
-
-    Returns:
-        Hex color code
-    """
-    color_map = {
-        'UP': '#2ecc71',
-        'DOWN': '#e74c3c',
-        'FLAT': '#95a5a6'
-    }
-    return color_map.get(trend, '#3498db')
+    """Return the Veyra semantic hex color for a trend label."""
+    return TREND_COLORS.get(trend, "#6A9BCC")
 
 
 def calculate_data_quality_score(df: pd.DataFrame) -> float:
-    """
-    Calculate a simple data quality score.
-
-    Args:
-        df: DataFrame with stock data
-
-    Returns:
-        Quality score between 0 and 1
-    """
+    """Compute a 0..1 data completeness and uniqueness score."""
     if df.empty:
         return 0.0
 
-    # Check for missing values
     missing_ratio = df.isnull().sum().sum() / (len(df) * len(df.columns))
-
-    # Check for duplicate dates
-    if 'Date' in df.columns:
-        duplicate_ratio = df['Date'].duplicated().sum() / len(df)
-    else:
-        duplicate_ratio = 0
-
-    # Quality score (higher is better)
+    duplicate_ratio = (
+        df["Date"].duplicated().sum() / len(df) if "Date" in df.columns else 0.0
+    )
     score = 1.0 - (missing_ratio + duplicate_ratio)
-
-    return max(0.0, min(1.0, score))
+    return float(max(0.0, min(1.0, score)))
 
 
 def get_business_days_ahead(start_date: datetime, days: int = 1) -> datetime:
-    """
-    Get a date N business days ahead.
-
-    Args:
-        start_date: Starting date
-        days: Number of business days ahead
-
-    Returns:
-        Future datetime
-    """
+    """Advance a date by N business days, skipping weekends."""
     current = start_date
     business_days_count = 0
 
     while business_days_count < days:
         current += timedelta(days=1)
-        # Skip weekends (Saturday=5, Sunday=6)
         if current.weekday() < 5:
             business_days_count += 1
 
     return current
-
-
-if __name__ == "__main__":
-    # Quick tests
-    print("Testing utility functions...")
-
-    # Test date range
-    start, end = get_default_date_range(3)
-    print(f"Default 3-year range: {start} to {end}")
-
-    # Test ticker validation
-    try:
-        print(f"Validated ticker: {validate_ticker('aapl')}")
-        print(f"Validated ticker: {validate_ticker('  MSFT  ')}")
-    except ValueError as e:
-        print(f"Validation error: {e}")
-
-    # Test formatting
-    print(f"Currency: {format_currency(12345.67)}")
-    print(f"Percentage: {format_percentage(0.6543)}")
-
-    # Test trend helpers
-    print(f"UP emoji: {get_trend_emoji('UP')}")
-    print(f"DOWN color: {get_trend_color('DOWN')}")
-
-    print("\nAll utility tests passed!")
