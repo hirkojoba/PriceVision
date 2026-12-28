@@ -58,7 +58,6 @@ from src.visualize import (
 
 st.set_page_config(
     page_title="PriceVision · Equity Trend Intelligence",
-    page_icon="PV",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -755,7 +754,7 @@ def main() -> None:
     if refresh_button and st.session_state.model_trained:
         try:
             _refresh_prediction_only()
-            st.toast(f"Updated signal for {st.session_state.current_ticker}.", icon="✓")
+            st.toast(f"Updated signal for {st.session_state.current_ticker}.")
         except Exception as exc:
             st.error(f"Could not refresh prediction: {exc}")
 
