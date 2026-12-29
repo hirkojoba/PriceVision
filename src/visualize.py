@@ -206,7 +206,7 @@ def plot_price_history(
                 {"step": "all", "label": "ALL"},
             ],
             "bgcolor": VEYRA_PALETTE["oat"],
-            "activecolor": VEYRA_PALETTE["ink"],
+            "activecolor": "#E6C7B5",
             "bordercolor": VEYRA_PALETTE["border"],
             "borderwidth": 1,
             "font": {"family": FONT_MONO, "size": 11, "color": VEYRA_PALETTE["ink"]},
