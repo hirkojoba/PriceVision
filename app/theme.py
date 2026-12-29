@@ -589,8 +589,8 @@ def render_hero() -> str:
                 <span>grounded in market structure.</span>
             </h1>
             <p class="pv-hero-sub">
-                Analyze historical price regimes, engineer 19 technical indicators, validate models on
-                strictly chronological holdout splits, and inspect next-trading-day directional probabilities.
+                Explore how a stock has moved over time, test trend models on past data, and see where
+                the next trading day is likely headed.
             </p>
         </div>
         """
