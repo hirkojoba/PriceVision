@@ -65,6 +65,15 @@ st.set_page_config(
 
 st.markdown(VEYRA_CSS, unsafe_allow_html=True)
 
+
+def _render_html(markup: str) -> None:
+    """Render UI HTML directly without Markdown parsing so tags never appear as code."""
+    cleaned = compact_html(markup)
+    if hasattr(st, "html"):
+        st.html(cleaned)
+    else:
+        st.markdown(cleaned, unsafe_allow_html=True)
+
 PLOTLY_CONFIG = {
     "displayModeBar": True,
     "displaylogo": False,
@@ -258,13 +267,12 @@ def _build_pdf_bytes() -> bytes:
 def _render_overview_tab() -> None:
     """Render Tab 01: Market Overview, Price & Volume, Benchmark, RSI/Volatility, and Data Explorer."""
     if st.session_state.df is None or st.session_state.df_features is None:
-        st.markdown(
+        _render_html(
             render_empty_state(
                 "01",
                 "Configure a ticker to begin market analysis",
                 "Enter any equity symbol in the left workspace panel and click Run Full Analysis to load historical OHLCV data, compute technical indicators, and train your trend classifier.",
-            ),
-            unsafe_allow_html=True,
+            )
         )
         return
 
@@ -287,17 +295,16 @@ def _render_overview_tab() -> None:
         VEYRA_PALETTE["rust"] if latest_rsi >= 70 else (VEYRA_PALETTE["sage"] if latest_rsi <= 30 else VEYRA_PALETTE["muted"])
     )
 
-    st.markdown(
+    _render_html(
         render_section_header(
             "01",
             f"MARKET OVERVIEW · {ticker}",
             f"{ticker} Price Structure & Momentum",
             f"{len(df):,} trading sessions analyzed · Data quality score {quality_score:.0%}",
-        ),
-        unsafe_allow_html=True,
+        )
     )
 
-    st.markdown(
+    _render_html(
         render_kpi_cards(
             [
                 {
@@ -325,12 +332,11 @@ def _render_overview_tab() -> None:
                     "sub_color": VEYRA_PALETTE["muted"],
                 },
             ]
-        ),
-        unsafe_allow_html=True,
+        )
     )
 
     # Interactive Price & Volume Chart
-    st.markdown('<div class="pv-chart-label">Interactive Price, Moving Averages & Volume</div>', unsafe_allow_html=True)
+    _render_html('<div class="pv-chart-label">Interactive Price, Moving Averages & Volume</div>')
     fig_price = plot_price_history(df_feat, ticker, show_ma=True, interactive=True, show_volume=True)
     st.plotly_chart(fig_price, use_container_width=True, config=PLOTLY_CONFIG)
 
@@ -338,20 +344,19 @@ def _render_overview_tab() -> None:
     if st.session_state.df_benchmark is not None and st.session_state.benchmark_ticker:
         col_left, col_right = st.columns(2, gap="large")
         with col_left:
-            st.markdown(
-                f'<div class="pv-chart-label">Normalized Return · {escape(ticker)} vs {escape(st.session_state.benchmark_ticker)}</div>',
-                unsafe_allow_html=True,
+            _render_html(
+                f'<div class="pv-chart-label">Normalized Return · {escape(ticker)} vs {escape(st.session_state.benchmark_ticker)}</div>'
             )
             fig_bench = plot_benchmark_comparison(
                 df, ticker, st.session_state.df_benchmark, st.session_state.benchmark_ticker
             )
             st.plotly_chart(fig_bench, use_container_width=True, config=PLOTLY_CONFIG)
         with col_right:
-            st.markdown('<div class="pv-chart-label">Momentum (RSI-14) & 10-Day Volatility</div>', unsafe_allow_html=True)
+            _render_html('<div class="pv-chart-label">Momentum (RSI-14) & 10-Day Volatility</div>')
             fig_rsi = plot_rsi_volatility(df_feat, ticker)
             st.plotly_chart(fig_rsi, use_container_width=True, config=PLOTLY_CONFIG)
     else:
-        st.markdown('<div class="pv-chart-label">Momentum (RSI-14) & 10-Day Volatility</div>', unsafe_allow_html=True)
+        _render_html('<div class="pv-chart-label">Momentum (RSI-14) & 10-Day Volatility</div>')
         fig_rsi = plot_rsi_volatility(df_feat, ticker)
         st.plotly_chart(fig_rsi, use_container_width=True, config=PLOTLY_CONFIG)
 
@@ -378,13 +383,12 @@ def _render_overview_tab() -> None:
 def _render_prediction_tab() -> None:
     """Render Tab 02: Veyra Dark Intelligence Panel for Next-Trading-Day Signal."""
     if not st.session_state.prediction_made or not st.session_state.prediction:
-        st.markdown(
+        _render_html(
             render_empty_state(
                 "02",
                 "No active directional signal yet",
                 "Run the model pipeline from the sidebar to generate a next-trading-day trend forecast with class probabilities and technical regime context.",
-            ),
-            unsafe_allow_html=True,
+            )
         )
         return
 
@@ -411,69 +415,65 @@ def _render_prediction_tab() -> None:
     vol_str = f"{vol_val:.2%}" if isinstance(vol_val, (int, float)) else "—"
     ma20_str = format_percentage(ma20_gap, signed=True) if isinstance(ma20_gap, (int, float)) else "—"
 
-    st.markdown(
+    _render_html(
         render_section_header(
             "02",
             f"SIGNAL ENGINE · {ticker}",
             "Next-Trading-Day Directional Signal",
             f"Target session: {pred.get('next_day_prediction_date', 'N/A')} · Scored from {st.session_state.model_type}",
-        ),
-        unsafe_allow_html=True,
+        )
     )
 
     # Dark Veyra Intelligence Container
-    st.markdown(
-        compact_html(
-            f"""
-            <div class="pv-dark-panel pv-animate">
-                <div class="pv-dark-top">
-                    <div>
-                        <div class="pv-eyebrow" style="color: #B0AEA5; margin-bottom: 0.35rem;">
-                            <span style="color: #D97757;">LIVE SIGNAL</span> · {escape(ticker)} · CLOSE {format_currency(pred['latest_close'])}
-                        </div>
-                        <div class="pv-dark-trend-val" style="color: {trend_color};">
-                            {trend_glyph} {escape(trend)}
-                        </div>
+    _render_html(
+        f"""
+        <div class="pv-dark-panel pv-animate">
+            <div class="pv-dark-top">
+                <div>
+                    <div class="pv-eyebrow" style="color: #B0AEA5; margin-bottom: 0.35rem;">
+                        <span style="color: #D97757;">LIVE SIGNAL</span> · {escape(ticker)} · CLOSE {format_currency(pred['latest_close'])}
                     </div>
-                    <div class="pv-signal-badge" style="background: {badge_bg}; color: #FAF9F5; border: 1px solid {trend_color};">
-                        <span>{escape(conviction)} CONVICTION</span>
-                        <span>·</span>
-                        <span>{top_prob:.1%}</span>
+                    <div class="pv-dark-trend-val" style="color: {trend_color};">
+                        {trend_glyph} {escape(trend)}
                     </div>
                 </div>
-                <div class="pv-dark-subgrid">
-                    <div class="pv-dark-tile">
-                        <div class="pv-dark-tile-label">Latest Market Date</div>
-                        <div class="pv-dark-tile-val">{escape(str(pred.get('latest_date', '—')))}</div>
-                    </div>
-                    <div class="pv-dark-tile">
-                        <div class="pv-dark-tile-label">Target Trading Day</div>
-                        <div class="pv-dark-tile-val">{escape(str(pred.get('next_day_prediction_date', '—')))}</div>
-                    </div>
-                    <div class="pv-dark-tile">
-                        <div class="pv-dark-tile-label">Price vs 20d MA</div>
-                        <div class="pv-dark-tile-val">{escape(ma20_str)}</div>
-                    </div>
-                    <div class="pv-dark-tile">
-                        <div class="pv-dark-tile-label">RSI-14 · 10d Vol</div>
-                        <div class="pv-dark-tile-val">{escape(rsi_str)} · {escape(vol_str)}</div>
-                    </div>
+                <div class="pv-signal-badge" style="background: {badge_bg}; color: #FAF9F5; border: 1px solid {trend_color};">
+                    <span>{escape(conviction)} CONVICTION</span>
+                    <span>·</span>
+                    <span>{top_prob:.1%}</span>
                 </div>
             </div>
-            """
-        ),
-        unsafe_allow_html=True,
+            <div class="pv-dark-subgrid">
+                <div class="pv-dark-tile">
+                    <div class="pv-dark-tile-label">Latest Market Date</div>
+                    <div class="pv-dark-tile-val">{escape(str(pred.get('latest_date', '—')))}</div>
+                </div>
+                <div class="pv-dark-tile">
+                    <div class="pv-dark-tile-label">Target Trading Day</div>
+                    <div class="pv-dark-tile-val">{escape(str(pred.get('next_day_prediction_date', '—')))}</div>
+                </div>
+                <div class="pv-dark-tile">
+                    <div class="pv-dark-tile-label">Price vs 20d MA</div>
+                    <div class="pv-dark-tile-val">{escape(ma20_str)}</div>
+                </div>
+                <div class="pv-dark-tile">
+                    <div class="pv-dark-tile-label">RSI-14 · 10d Vol</div>
+                    <div class="pv-dark-tile-val">{escape(rsi_str)} · {escape(vol_str)}</div>
+                </div>
+            </div>
+        </div>
+        """
     )
 
     # Interactive Gauge + Probability Breakdown
     col1, col2 = st.columns([1, 1.35], gap="large")
     with col1:
-        st.markdown('<div class="pv-chart-label">Top-Class Conviction Gauge</div>', unsafe_allow_html=True)
+        _render_html('<div class="pv-chart-label">Top-Class Conviction Gauge</div>')
         fig_gauge = plot_confidence_gauge(confidence, trend)
         st.plotly_chart(fig_gauge, use_container_width=True, config={"displayModeBar": False})
 
     with col2:
-        st.markdown('<div class="pv-chart-label">Class Probability Distribution</div>', unsafe_allow_html=True)
+        _render_html('<div class="pv-chart-label">Class Probability Distribution</div>')
         fig_bars = plot_confidence_bars_interactive(confidence, dark=False)
         st.plotly_chart(fig_bars, use_container_width=True, config={"displayModeBar": False})
         st.caption(
@@ -484,13 +484,12 @@ def _render_prediction_tab() -> None:
 def _render_diagnostics_tab() -> None:
     """Render Tab 03: Chronological Holdout Diagnostics, Confusion Matrix, Feature Importance & Backtest."""
     if not st.session_state.metrics:
-        st.markdown(
+        _render_html(
             render_empty_state(
                 "03",
                 "Train a model to inspect holdout diagnostics",
                 "PriceVision evaluates every classifier on a strict chronological holdout split—never random shuffling—to prevent temporal leakage.",
-            ),
-            unsafe_allow_html=True,
+            )
         )
         return
 
@@ -501,17 +500,16 @@ def _render_diagnostics_tab() -> None:
     avg_f1 = sum(metrics["f1_score"].values()) / 3.0
     test_count = metrics.get("test_size_count", sum(metrics.get("support", {}).values()))
 
-    st.markdown(
+    _render_html(
         render_section_header(
             "03",
             f"MODEL DIAGNOSTICS · {st.session_state.model_type}",
             f"{ticker} Chronological Holdout Evaluation",
             f"Evaluated on {test_count:,} out-of-sample trading sessions with zero future leakage.",
-        ),
-        unsafe_allow_html=True,
+        )
     )
 
-    st.markdown(
+    _render_html(
         render_kpi_cards(
             [
                 {
@@ -539,22 +537,21 @@ def _render_diagnostics_tab() -> None:
                     "sub_color": VEYRA_PALETTE["muted"],
                 },
             ]
-        ),
-        unsafe_allow_html=True,
+        )
     )
 
     col_cm, col_metrics = st.columns(2, gap="large")
     with col_cm:
         cm_head1, cm_head2 = st.columns([2, 1])
         with cm_head1:
-            st.markdown('<div class="pv-chart-label">Confusion Matrix</div>', unsafe_allow_html=True)
+            _render_html('<div class="pv-chart-label">Confusion Matrix</div>')
         with cm_head2:
             normalize_cm = st.toggle("Normalize %", value=False, key="normalize_cm_toggle")
         fig_cm = plot_confusion_matrix_interactive(metrics["confusion_matrix"], normalize=normalize_cm)
         st.plotly_chart(fig_cm, use_container_width=True, config=PLOTLY_CONFIG)
 
     with col_metrics:
-        st.markdown('<div class="pv-chart-label">Per-Class Precision, Recall & F1</div>', unsafe_allow_html=True)
+        _render_html('<div class="pv-chart-label">Per-Class Precision, Recall & F1</div>')
         fig_perf = plot_metrics_summary_interactive(metrics)
         st.plotly_chart(fig_perf, use_container_width=True, config=PLOTLY_CONFIG)
 
@@ -565,9 +562,8 @@ def _render_diagnostics_tab() -> None:
         and metrics.get("test_actuals") is not None
         and metrics.get("test_predictions") is not None
     ):
-        st.markdown(
-            '<div class="pv-chart-label">Chronological Holdout Signal Accuracy Over Price</div>',
-            unsafe_allow_html=True,
+        _render_html(
+            '<div class="pv-chart-label">Chronological Holdout Signal Accuracy Over Price</div>'
         )
         fig_bt = plot_backtest_history_interactive(
             st.session_state.df_features,
@@ -580,7 +576,7 @@ def _render_diagnostics_tab() -> None:
 
     # Feature Importance
     if st.session_state.model and st.session_state.feature_names:
-        st.markdown('<div class="pv-chart-label">Top Predictive Features</div>', unsafe_allow_html=True)
+        _render_html('<div class="pv-chart-label">Top Predictive Features</div>')
         fig_imp = plot_feature_importance_interactive(
             st.session_state.model, st.session_state.feature_names, top_n=12
         )
@@ -593,43 +589,38 @@ def _render_diagnostics_tab() -> None:
 def _render_report_tab() -> None:
     """Render Tab 04: Executive PDF Brief generator with embedded Veyra charts."""
     if not (st.session_state.model_trained and st.session_state.prediction_made):
-        st.markdown(
+        _render_html(
             render_empty_state(
                 "04",
                 "Generate an executive PDF signal brief",
                 "Once a model is trained and a next-trading-day signal is scored, you can export a formatted PDF brief containing KPIs, class probabilities, holdout diagnostics, and high-DPI charts.",
-            ),
-            unsafe_allow_html=True,
+            )
         )
         return
 
     ticker = st.session_state.current_ticker
-    st.markdown(
+    _render_html(
         render_section_header(
             "04",
             f"EXECUTIVE BRIEF · {ticker}",
             "Export Printable Research Summary",
             "Generates a clean, multi-page PDF report with signal probabilities, holdout metrics, and embedded charts.",
-        ),
-        unsafe_allow_html=True,
+        )
     )
 
     col_info, col_action = st.columns([2, 1], gap="large")
     with col_info:
-        st.markdown(
-            compact_html(
-                f"""
-                <div class="pv-kpi-card">
-                    <div class="pv-kpi-label">Included in this brief</div>
-                    <div style="font-size: 0.94rem; color: #5E5D59; line-height: 1.65; margin-top: 0.35rem;">
-                        · <strong>Next-Trading-Day Signal</strong>: {escape(st.session_state.prediction['trend'])} ({max(st.session_state.prediction['confidence'].values()):.1%} top-class probability)<br/>
-                        · <strong>Holdout Diagnostics</strong>: {st.session_state.metrics['accuracy']:.1%} accuracy across {st.session_state.metrics.get('test_size_count', 0)} sessions<br/>
-                        · <strong>Embedded High-DPI Charts</strong>: Price &amp; Moving Averages, Confusion Matrix, and Feature Importances
-                    </div>
+        _render_html(
+            f"""
+            <div class="pv-kpi-card">
+                <div class="pv-kpi-label">Included in this brief</div>
+                <div style="font-size: 0.94rem; color: #5E5D59; line-height: 1.65; margin-top: 0.35rem;">
+                    · <strong>Next-Trading-Day Signal</strong>: {escape(st.session_state.prediction['trend'])} ({max(st.session_state.prediction['confidence'].values()):.1%} top-class probability)<br/>
+                    · <strong>Holdout Diagnostics</strong>: {st.session_state.metrics['accuracy']:.1%} accuracy across {st.session_state.metrics.get('test_size_count', 0)} sessions<br/>
+                    · <strong>Embedded High-DPI Charts</strong>: Price &amp; Moving Averages, Confusion Matrix, and Feature Importances
                 </div>
-                """
-            ),
-            unsafe_allow_html=True,
+            </div>
+            """
         )
 
     with col_action:
@@ -654,20 +645,17 @@ def main() -> None:
 
     # Sidebar workspace controls
     with st.sidebar:
-        st.markdown(
-            compact_html(
-                """
-                <div style="margin-bottom: 1rem;">
-                    <div class="pv-eyebrow" style="margin-bottom: 0.25rem;">
-                        <span class="pv-eyebrow-accent">WORKSPACE</span> · PARAMETERS
-                    </div>
-                    <div style="font-size: 1.1rem; font-weight: 600; color: #141413; letter-spacing: -0.02em;">
-                        Model &amp; Market Controls
-                    </div>
+        _render_html(
+            """
+            <div style="margin-bottom: 1rem;">
+                <div class="pv-eyebrow" style="margin-bottom: 0.25rem;">
+                    <span class="pv-eyebrow-accent">WORKSPACE</span> · PARAMETERS
                 </div>
-                """
-            ),
-            unsafe_allow_html=True,
+                <div style="font-size: 1.1rem; font-weight: 600; color: #141413; letter-spacing: -0.02em;">
+                    Model &amp; Market Controls
+                </div>
+            </div>
+            """
         )
 
         default_ticker = os.environ.get("PRICEVISION_DEFAULT_TICKER", "AAPL")
@@ -689,7 +677,7 @@ def main() -> None:
             help="Overlay normalized cumulative return against a market ETF.",
         )
 
-        st.markdown('<div class="pv-chart-label" style="margin-top: 1rem;">Historical Window</div>', unsafe_allow_html=True)
+        _render_html('<div class="pv-chart-label" style="margin-top: 1rem;">Historical Window</div>')
         years_back = st.slider(
             "Years of History",
             min_value=1,
@@ -701,13 +689,10 @@ def main() -> None:
         end_default = datetime.now().date()
         start_default = (datetime.now() - timedelta(days=years_back * 365)).date()
 
-        d_col1, d_col2 = st.columns(2)
-        with d_col1:
-            start_input = st.date_input("Start", value=start_default, max_value=end_default)
-        with d_col2:
-            end_input = st.date_input("End", value=end_default, max_value=end_default)
+        start_input = st.date_input("Start Date", value=start_default, max_value=end_default)
+        end_input = st.date_input("End Date", value=end_default, max_value=end_default)
 
-        st.markdown('<div class="pv-chart-label" style="margin-top: 1rem;">Classifier Settings</div>', unsafe_allow_html=True)
+        _render_html('<div class="pv-chart-label" style="margin-top: 1rem;">Classifier Settings</div>')
         model_type = st.selectbox(
             "Algorithm",
             options=["Random Forest", "Gradient Boosting"],
@@ -716,7 +701,7 @@ def main() -> None:
         n_estimators = st.slider("Estimators", min_value=50, max_value=500, value=200, step=50)
         test_size = st.slider("Holdout Split", min_value=0.10, max_value=0.40, value=0.20, step=0.05)
 
-        st.markdown("<div style='height: 0.6rem;'></div>", unsafe_allow_html=True)
+        _render_html("<div style='height: 0.6rem;'></div>")
         run_button = st.button("Run Full Analysis", use_container_width=True, type="primary")
         refresh_button = st.button(
             "Refresh Latest Signal",
@@ -725,15 +710,14 @@ def main() -> None:
         )
 
     # Top editorial brand bar & Hero
-    st.markdown(
+    _render_html(
         render_brand_bar(
             st.session_state.current_ticker or ticker_input,
             st.session_state.model_type,
             st.session_state.model_trained,
-        ),
-        unsafe_allow_html=True,
+        )
     )
-    st.markdown(render_hero(), unsafe_allow_html=True)
+    _render_html(render_hero())
 
     # Execute actions
     if run_button:
@@ -780,7 +764,7 @@ def main() -> None:
         _render_report_tab()
 
     # Discreet bottom-right educational notice (per user preference)
-    st.markdown(render_corner_disclaimer(), unsafe_allow_html=True)
+    _render_html(render_corner_disclaimer())
 
 
 if __name__ == "__main__":

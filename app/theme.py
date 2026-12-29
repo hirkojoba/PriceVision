@@ -50,19 +50,16 @@ html, body, [data-testid="stAppViewContainer"] {
 }
 
 .block-container {
-    padding-top: 2.2rem !important;
+    padding-top: 3.1rem !important;
     padding-bottom: 4.5rem !important;
     max-width: 1220px !important;
 }
 
-/* Sidebar styling */
+/* Sidebar styling (never override Material Symbols icon fonts) */
 [data-testid="stSidebar"] {
     background-color: var(--pv-oat) !important;
     border-right: 1px solid var(--pv-border) !important;
-}
-
-[data-testid="stSidebar"] * {
-    font-family: var(--pv-font-sans) !important;
+    font-family: var(--pv-font-sans);
 }
 
 [data-testid="stSidebar"] h2,
@@ -252,6 +249,7 @@ html, body, [data-testid="stAppViewContainer"] {
 .pv-eyebrow {
     font-family: var(--pv-font-mono);
     font-size: 0.76rem;
+    line-height: 1.45;
     color: var(--pv-muted);
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -264,17 +262,18 @@ html, body, [data-testid="stAppViewContainer"] {
 }
 
 .pv-hero-h1 {
-    font-family: var(--pv-font-sans);
-    font-size: clamp(2.05rem, 3.8vw, 3.15rem);
-    font-weight: 500;
-    line-height: 1.07;
-    letter-spacing: -0.04em;
-    color: var(--pv-ink);
-    margin: 0 0 0.7rem 0;
+    font-family: var(--pv-font-sans) !important;
+    font-size: clamp(2.05rem, 3.8vw, 3.15rem) !important;
+    font-weight: 500 !important;
+    line-height: 1.07 !important;
+    letter-spacing: -0.04em !important;
+    color: var(--pv-ink) !important;
+    margin: 0 0 0.7rem 0 !important;
+    padding: 0 !important;
 }
 
 .pv-hero-h1 span {
-    color: var(--pv-muted);
+    color: var(--pv-muted) !important;
 }
 
 .pv-hero-sub {
@@ -336,7 +335,8 @@ html, body, [data-testid="stAppViewContainer"] {
 
 /* Section Headers inside tabs */
 .pv-section-head {
-    margin: 0.2rem 0 0.9rem 0;
+    padding-top: 0.35rem;
+    margin: 0.15rem 0 0.9rem 0;
 }
 
 .pv-section-title {
