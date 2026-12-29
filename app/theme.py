@@ -50,7 +50,7 @@ html, body, [data-testid="stAppViewContainer"] {
 }
 
 .block-container {
-    padding-top: 3.1rem !important;
+    padding-top: 4.25rem !important;
     padding-bottom: 4.5rem !important;
     max-width: 1220px !important;
 }
@@ -547,8 +547,8 @@ html, body, [data-testid="stAppViewContainer"] {
 
 
 def compact_html(raw: str) -> str:
-    """Strip leading indentation and blank lines so Markdown never treats HTML as a code block."""
-    return "".join(line.strip() for line in raw.splitlines() if line.strip())
+    """Collapse indentation and newlines with single spaces so Markdown never renders HTML as code."""
+    return " ".join(line.strip() for line in raw.splitlines() if line.strip())
 
 
 def render_brand_bar(ticker: Optional[str], model_type: Optional[str], trained: bool) -> str:

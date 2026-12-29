@@ -45,11 +45,33 @@ def load_stock_data(
             data = ticker_obj.history(start=start, end=end, auto_adjust=False)
 
             if data.empty:
+                # Fallback to yf.download for transient Yahoo Finance empty responses
+                dl_data = yf.download(
+                    ticker,
+                    start=start,
+                    end=end,
+                    auto_adjust=False,
+                    progress=False,
+                    threads=False,
+                )
+                if dl_data is not None and not dl_data.empty:
+                    if isinstance(dl_data.columns, pd.MultiIndex):
+                        dl_data.columns = dl_data.columns.get_level_values(0)
+                    data = dl_data
+
+            if data.empty:
+                if attempt < retry_count - 1:
+                    time.sleep((attempt + 1) * 1.5)
+                    continue
                 raise ValueError(
                     f"No data available for ticker '{ticker}' between {start} and {end}."
                 )
 
             data = data.reset_index()
+
+            # Handle occasional 'Datetime' index name from yfinance
+            if "Date" not in data.columns and "Datetime" in data.columns:
+                data = data.rename(columns={"Datetime": "Date"})
 
             missing = [col for col in REQUIRED_OHLCV_COLUMNS if col not in data.columns]
             if missing:
