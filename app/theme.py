@@ -546,6 +546,11 @@ html, body, [data-testid="stAppViewContainer"] {
 """
 
 
+def compact_html(raw: str) -> str:
+    """Strip leading indentation and blank lines so Markdown never treats HTML as a code block."""
+    return "".join(line.strip() for line in raw.splitlines() if line.strip())
+
+
 def render_brand_bar(ticker: Optional[str], model_type: Optional[str], trained: bool) -> str:
     """Render the top Veyra-style brand header with live workspace status pill."""
     if trained and ticker:
@@ -555,50 +560,56 @@ def render_brand_bar(ticker: Optional[str], model_type: Optional[str], trained: 
     else:
         status = "Ready for market analysis"
 
-    return f"""
-    <div class="pv-brand-bar pv-animate">
-        <div class="pv-brand-left">
-            <span class="pv-logo-mark">PV</span>
-            <span class="pv-wordmark">PriceVision</span>
+    return compact_html(
+        f"""
+        <div class="pv-brand-bar pv-animate">
+            <div class="pv-brand-left">
+                <span class="pv-logo-mark">PV</span>
+                <span class="pv-wordmark">PriceVision</span>
+            </div>
+            <div class="pv-status-pill">
+                <span class="pv-status-dot"></span>
+                <span>{status}</span>
+            </div>
         </div>
-        <div class="pv-status-pill">
-            <span class="pv-status-dot"></span>
-            <span>{status}</span>
-        </div>
-    </div>
-    """
+        """
+    )
 
 
 def render_hero() -> str:
     """Render the two-tone editorial Veyra Hero."""
-    return """
-    <div class="pv-hero pv-animate">
-        <div class="pv-eyebrow">
-            <span class="pv-eyebrow-accent">AI EQUITY ANALYTICS</span> · TECHNICAL SIGNAL ENGINE
+    return compact_html(
+        """
+        <div class="pv-hero pv-animate">
+            <div class="pv-eyebrow">
+                <span class="pv-eyebrow-accent">AI EQUITY ANALYTICS</span> · TECHNICAL SIGNAL ENGINE
+            </div>
+            <h1 class="pv-hero-h1">
+                Equity trend intelligence,<br/>
+                <span>grounded in market structure.</span>
+            </h1>
+            <p class="pv-hero-sub">
+                Analyze historical price regimes, engineer 19 technical indicators, validate models on
+                strictly chronological holdout splits, and inspect next-trading-day directional probabilities.
+            </p>
         </div>
-        <h1 class="pv-hero-h1">
-            Equity trend intelligence,<br/>
-            <span>grounded in market structure.</span>
-        </h1>
-        <p class="pv-hero-sub">
-            Analyze historical price regimes, engineer 19 technical indicators, validate models on
-            strictly chronological holdout splits, and inspect next-trading-day directional probabilities.
-        </p>
-    </div>
-    """
+        """
+    )
 
 
 def render_section_header(index: str, eyebrow: str, title: str, description: str) -> str:
     """Render a consistent monospace-indexed section header."""
-    return f"""
-    <div class="pv-section-head">
-        <div class="pv-eyebrow">
-            <span class="pv-eyebrow-accent">{escape(index)}</span> · {escape(eyebrow)}
+    return compact_html(
+        f"""
+        <div class="pv-section-head">
+            <div class="pv-eyebrow">
+                <span class="pv-eyebrow-accent">{escape(index)}</span> · {escape(eyebrow)}
+            </div>
+            <div class="pv-section-title">{escape(title)}</div>
+            <p class="pv-section-desc">{escape(description)}</p>
         </div>
-        <div class="pv-section-title">{escape(title)}</div>
-        <p class="pv-section-desc">{escape(description)}</p>
-    </div>
-    """
+        """
+    )
 
 
 def render_kpi_cards(items: list) -> str:
@@ -610,46 +621,52 @@ def render_kpi_cards(items: list) -> str:
         sub = escape(str(item.get("sub", "")))
         sub_color = item.get("sub_color", "#5E5D59")
         cards_html.append(
-            f"""
-            <div class="pv-kpi-card">
-                <div class="pv-kpi-label">{label}</div>
-                <div class="pv-kpi-value">{value}</div>
-                <div class="pv-kpi-sub" style="color: {sub_color};">{sub}</div>
-            </div>
-            """
+            compact_html(
+                f"""
+                <div class="pv-kpi-card">
+                    <div class="pv-kpi-label">{label}</div>
+                    <div class="pv-kpi-value">{value}</div>
+                    <div class="pv-kpi-sub" style="color: {sub_color};">{sub}</div>
+                </div>
+                """
+            )
         )
     return f'<div class="pv-kpi-grid pv-animate">{"".join(cards_html)}</div>'
 
 
 def render_empty_state(index: str, title: str, body: str) -> str:
     """Render a calm Veyra oat onboarding/empty-state panel."""
-    return f"""
-    <div class="pv-empty-card pv-animate">
-        <div class="pv-eyebrow"><span class="pv-eyebrow-accent">{escape(index)}</span> · WORKSPACE READY</div>
-        <h3>{escape(title)}</h3>
-        <p>{escape(body)}</p>
-        <div class="pv-steps-strip">
-            <div class="pv-step-item">
-                <span class="pv-step-num">01 · SELECT</span>
-                Choose any equity ticker, historical window, and optional market benchmark in the sidebar.
-            </div>
-            <div class="pv-step-item">
-                <span class="pv-step-num">02 · TRAIN</span>
-                Run a chronological 80/20 split using Random Forest or Gradient Boosting across 19 features.
-            </div>
-            <div class="pv-step-item">
-                <span class="pv-step-num">03 · INSPECT</span>
-                Explore interactive price regimes, conviction gauges, holdout diagnostics, and PDF briefs.
+    return compact_html(
+        f"""
+        <div class="pv-empty-card pv-animate">
+            <div class="pv-eyebrow"><span class="pv-eyebrow-accent">{escape(index)}</span> · WORKSPACE READY</div>
+            <h3>{escape(title)}</h3>
+            <p>{escape(body)}</p>
+            <div class="pv-steps-strip">
+                <div class="pv-step-item">
+                    <span class="pv-step-num">01 · SELECT</span>
+                    Choose any equity ticker, historical window, and optional market benchmark in the sidebar.
+                </div>
+                <div class="pv-step-item">
+                    <span class="pv-step-num">02 · TRAIN</span>
+                    Run a chronological 80/20 split using Random Forest or Gradient Boosting across 19 features.
+                </div>
+                <div class="pv-step-item">
+                    <span class="pv-step-num">03 · INSPECT</span>
+                    Explore interactive price regimes, conviction gauges, holdout diagnostics, and PDF briefs.
+                </div>
             </div>
         </div>
-    </div>
-    """
+        """
+    )
 
 
 def render_corner_disclaimer() -> str:
     """Render the discreet bottom-right educational notice."""
-    return """
-    <div class="pv-corner-notice" role="note" aria-label="Educational notice">
-        Educational purpose only · Not financial advice
-    </div>
-    """
+    return compact_html(
+        """
+        <div class="pv-corner-notice" role="note" aria-label="Educational notice">
+            Educational purpose only · Not financial advice
+        </div>
+        """
+    )

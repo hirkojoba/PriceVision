@@ -466,10 +466,10 @@ def plot_confidence_gauge(confidence: Dict[str, float], trend: str) -> go.Figure
     )
 
     fig.update_layout(
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        height=230,
-        margin={"l": 24, "r": 24, "t": 22, "b": 10},
+        paper_bgcolor=VEYRA_PALETTE["ink"],
+        plot_bgcolor=VEYRA_PALETTE["ink"],
+        height=240,
+        margin={"l": 24, "r": 24, "t": 26, "b": 16},
         font={"family": FONT_SANS, "color": VEYRA_PALETTE["cream"]},
     )
     return fig

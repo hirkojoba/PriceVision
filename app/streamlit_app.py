@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from app.theme import (
     VEYRA_CSS,
+    compact_html,
     render_brand_bar,
     render_corner_disclaimer,
     render_empty_state,
@@ -422,43 +423,45 @@ def _render_prediction_tab() -> None:
 
     # Dark Veyra Intelligence Container
     st.markdown(
-        f"""
-        <div class="pv-dark-panel pv-animate">
-            <div class="pv-dark-top">
-                <div>
-                    <div class="pv-eyebrow" style="color: #B0AEA5; margin-bottom: 0.35rem;">
-                        <span style="color: #D97757;">LIVE SIGNAL</span> · {escape(ticker)} · CLOSE {format_currency(pred['latest_close'])}
+        compact_html(
+            f"""
+            <div class="pv-dark-panel pv-animate">
+                <div class="pv-dark-top">
+                    <div>
+                        <div class="pv-eyebrow" style="color: #B0AEA5; margin-bottom: 0.35rem;">
+                            <span style="color: #D97757;">LIVE SIGNAL</span> · {escape(ticker)} · CLOSE {format_currency(pred['latest_close'])}
+                        </div>
+                        <div class="pv-dark-trend-val" style="color: {trend_color};">
+                            {trend_glyph} {escape(trend)}
+                        </div>
                     </div>
-                    <div class="pv-dark-trend-val" style="color: {trend_color};">
-                        {trend_glyph} {escape(trend)}
+                    <div class="pv-signal-badge" style="background: {badge_bg}; color: #FAF9F5; border: 1px solid {trend_color};">
+                        <span>{escape(conviction)} CONVICTION</span>
+                        <span>·</span>
+                        <span>{top_prob:.1%}</span>
                     </div>
                 </div>
-                <div class="pv-signal-badge" style="background: {badge_bg}; color: #FAF9F5; border: 1px solid {trend_color};">
-                    <span>{escape(conviction)} CONVICTION</span>
-                    <span>·</span>
-                    <span>{top_prob:.1%}</span>
+                <div class="pv-dark-subgrid">
+                    <div class="pv-dark-tile">
+                        <div class="pv-dark-tile-label">Latest Market Date</div>
+                        <div class="pv-dark-tile-val">{escape(str(pred.get('latest_date', '—')))}</div>
+                    </div>
+                    <div class="pv-dark-tile">
+                        <div class="pv-dark-tile-label">Target Trading Day</div>
+                        <div class="pv-dark-tile-val">{escape(str(pred.get('next_day_prediction_date', '—')))}</div>
+                    </div>
+                    <div class="pv-dark-tile">
+                        <div class="pv-dark-tile-label">Price vs 20d MA</div>
+                        <div class="pv-dark-tile-val">{escape(ma20_str)}</div>
+                    </div>
+                    <div class="pv-dark-tile">
+                        <div class="pv-dark-tile-label">RSI-14 · 10d Vol</div>
+                        <div class="pv-dark-tile-val">{escape(rsi_str)} · {escape(vol_str)}</div>
+                    </div>
                 </div>
             </div>
-            <div class="pv-dark-subgrid">
-                <div class="pv-dark-tile">
-                    <div class="pv-dark-tile-label">Latest Market Date</div>
-                    <div class="pv-dark-tile-val">{escape(str(pred.get('latest_date', '—')))}</div>
-                </div>
-                <div class="pv-dark-tile">
-                    <div class="pv-dark-tile-label">Target Trading Day</div>
-                    <div class="pv-dark-tile-val">{escape(str(pred.get('next_day_prediction_date', '—')))}</div>
-                </div>
-                <div class="pv-dark-tile">
-                    <div class="pv-dark-tile-label">Price vs 20d MA</div>
-                    <div class="pv-dark-tile-val">{escape(ma20_str)}</div>
-                </div>
-                <div class="pv-dark-tile">
-                    <div class="pv-dark-tile-label">RSI-14 · 10d Vol</div>
-                    <div class="pv-dark-tile-val">{escape(rsi_str)} · {escape(vol_str)}</div>
-                </div>
-            </div>
-        </div>
-        """,
+            """
+        ),
         unsafe_allow_html=True,
     )
 
@@ -466,13 +469,8 @@ def _render_prediction_tab() -> None:
     col1, col2 = st.columns([1, 1.35], gap="large")
     with col1:
         st.markdown('<div class="pv-chart-label">Top-Class Conviction Gauge</div>', unsafe_allow_html=True)
-        st.markdown(
-            '<div style="background:#141413; border-radius:18px; padding:10px 12px; box-shadow: inset 0 0 0 1px rgba(250,249,245,0.08);">',
-            unsafe_allow_html=True,
-        )
         fig_gauge = plot_confidence_gauge(confidence, trend)
         st.plotly_chart(fig_gauge, use_container_width=True, config={"displayModeBar": False})
-        st.markdown("</div>", unsafe_allow_html=True)
 
     with col2:
         st.markdown('<div class="pv-chart-label">Class Probability Distribution</div>', unsafe_allow_html=True)
@@ -619,16 +617,18 @@ def _render_report_tab() -> None:
     col_info, col_action = st.columns([2, 1], gap="large")
     with col_info:
         st.markdown(
-            f"""
-            <div class="pv-kpi-card">
-                <div class="pv-kpi-label">Included in this brief</div>
-                <div style="font-size: 0.94rem; color: #5E5D59; line-height: 1.65; margin-top: 0.35rem;">
-                    · <strong>Next-Trading-Day Signal</strong>: {escape(st.session_state.prediction['trend'])} ({max(st.session_state.prediction['confidence'].values()):.1%} top-class probability)<br/>
-                    · <strong>Holdout Diagnostics</strong>: {st.session_state.metrics['accuracy']:.1%} accuracy across {st.session_state.metrics.get('test_size_count', 0)} sessions<br/>
-                    · <strong>Embedded High-DPI Charts</strong>: Price & Moving Averages, Confusion Matrix, and Feature Importances
+            compact_html(
+                f"""
+                <div class="pv-kpi-card">
+                    <div class="pv-kpi-label">Included in this brief</div>
+                    <div style="font-size: 0.94rem; color: #5E5D59; line-height: 1.65; margin-top: 0.35rem;">
+                        · <strong>Next-Trading-Day Signal</strong>: {escape(st.session_state.prediction['trend'])} ({max(st.session_state.prediction['confidence'].values()):.1%} top-class probability)<br/>
+                        · <strong>Holdout Diagnostics</strong>: {st.session_state.metrics['accuracy']:.1%} accuracy across {st.session_state.metrics.get('test_size_count', 0)} sessions<br/>
+                        · <strong>Embedded High-DPI Charts</strong>: Price &amp; Moving Averages, Confusion Matrix, and Feature Importances
+                    </div>
                 </div>
-            </div>
-            """,
+                """
+            ),
             unsafe_allow_html=True,
         )
 
@@ -655,16 +655,18 @@ def main() -> None:
     # Sidebar workspace controls
     with st.sidebar:
         st.markdown(
-            """
-            <div style="margin-bottom: 1rem;">
-                <div class="pv-eyebrow" style="margin-bottom: 0.25rem;">
-                    <span class="pv-eyebrow-accent">WORKSPACE</span> · PARAMETERS
+            compact_html(
+                """
+                <div style="margin-bottom: 1rem;">
+                    <div class="pv-eyebrow" style="margin-bottom: 0.25rem;">
+                        <span class="pv-eyebrow-accent">WORKSPACE</span> · PARAMETERS
+                    </div>
+                    <div style="font-size: 1.1rem; font-weight: 600; color: #141413; letter-spacing: -0.02em;">
+                        Model &amp; Market Controls
+                    </div>
                 </div>
-                <div style="font-size: 1.1rem; font-weight: 600; color: #141413; letter-spacing: -0.02em;">
-                    Model & Market Controls
-                </div>
-            </div>
-            """,
+                """
+            ),
             unsafe_allow_html=True,
         )
 
